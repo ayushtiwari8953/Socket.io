@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Advanced Socket.IO Chat</title>
+  <style>
+    body { font-family: Arial; background: #f4f4f4; }
+    #chatBox { width: 400px; margin: auto; background: white; padding: 15px; border-radius: 5px; }
+    #chat { height: 250px; overflow-y: auto; border: 1px solid #ddd; padding: 5px; }
+    input, button, select { width: 100%; padding: 6px; margin-top: 5px; }
+    #typing { font-style: italic; color: gray; }
+  </style>
+</head>
+<body>
+
+<div id="chatBox">
+
+  <h3>Socket.IO Learning Chat</h3>
+
+  <input id="username" placeholder="Enter username">
+  <select id="room">
+    <option value="general">General</option>
+    <option value="tech">Tech</option>
+    <option value="gaming">Gaming</option>
+  </select>
+
+  <button onclick="joinChat()">Join Chat</button>
+
+  <p>Online Users: <span id="count">0</span></p>
+
+  <div id="chat"></div>
+
+  <p id="typing"></p>
+
+  <input id="msg" placeholder="Type message..." oninput="typing(true)">
+  <button onclick="sendMsg()">Send</button>
+
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+
+<script>
+  const socket = io();
+
+  function joinChat() {
+    const username = document.getElementById("username").value;
+    const room = document.getElementById("room").value;
+
+    if (!username) return alert("Enter username");
+
+    socket.emit("join", { username, room });
+  }
+
+  function sendMsg() {
+    const msg = document.getElementById("msg").value;
+    if (!msg) return;
+
+    socket.emit("chat", msg);
+    document.getElementById("msg").value = "";
+    typing(false);
+  }
+
+  function typing(status) {
+    socket.emit("typing", status);
+  }
+
+  socket.on("chat", (data) => {
+    const div = document.createElement("div");
+    div.innerHTML = `<b>${data.user}:</b> ${data.message}`;
+    document.getElementById("chat").appendChild(div);
+  });
+
+  socket.on("notification", (msg) => {
+    const div = document.createElement("div");
+    div.innerHTML = `<i>${msg}</i>`;
+    document.getElementById("chat").appendChild(div);
+  });
+
+  socket.on("typing", (data) => {
+    document.getElementById("typing").innerText =
+      data.status ? `${data.user} is typing...` : "";
+  });
+
+  socket.on("userCount", (count) => {
+    document.getElementById("count").innerText = count;
+  });
+</script>
+
+</body>
+</html>
